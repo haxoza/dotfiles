@@ -13,3 +13,6 @@ cask "winbox"
 # Hardware and tinkering
 cask "arduino-ide"
 cask "drivedx"
+
+# Dictation
+cask "anomalyco/tap/hex", trusted: true
