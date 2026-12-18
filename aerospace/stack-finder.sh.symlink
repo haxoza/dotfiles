@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+set -e
+
+new_window=${AEROSPACE_WINDOW_ID:-}
+[[ $new_window =~ ^[0-9]+$ ]] || exit 0
+
+# Only group foreground Finder windows in a horizontal tiled workspace.
+focused=$(aerospace list-windows --focused \
+    --format '%{window-id} %{workspace} %{window-layout} %{window-is-fullscreen} %{workspace-root-container-layout}') || exit 0
+read -r id workspace layout fullscreen root <<< "$focused"
+[[ $id == "$new_window" && $fullscreen == false && $root == h_tiles ]] || exit 0
+[[ $layout == h_tiles ]] || exit 0 # Already stacked windows need no repositioning.
+
+windows=$(aerospace list-windows --workspace "$workspace" --app-id com.apple.finder \
+    --format '%{window-id} %{window-layout} %{window-is-fullscreen}')
+anchor=
+column=
+while read -r window layout fullscreen; do
+    [[ $window != "$new_window" && $fullscreen == false ]] || continue
+    case $layout in
+        v_tiles) anchor=$window; column=existing; break ;;
+        h_tiles) anchor=$window; column=new ;;
+    esac
+done <<< "$windows"
+[[ -n $anchor ]] || exit 0
+
+# Let tests follow focus rather than always resolving to the callback window.
+unset AEROSPACE_WINDOW_ID AEROSPACE_WORKSPACE
+guard="test %{window-id} = $new_window"
+restore="focus --window-id $new_window"
+left="focus --ignore-floating --boundaries-action fail left && test %{window-id} = $anchor"
+join="join-with --window-id $new_window left"
+
+# Cmd-N normally puts the new window immediately to the right of Finder.
+# Only join after verifying the neighbor, including after a fallback retile.
+retile="layout --window-id $new_window floating && focus --window-id $anchor && layout --window-id $new_window tiling"
+if [[ $column == new ]]; then
+    arrange="($left || ($retile && $restore && $left)) && $join"
+else
+    arrange=$retile
+fi
+aerospace eval "$guard && ($arrange; $restore)"

@@ -27,6 +27,9 @@
     ~/.aerospace.toml:
         create: true
         path: aerospace/aerospace.${DOTFILES_MACHINE}.toml
+    ~/.config/aerospace/stack-finder.sh:
+        create: true
+        path: aerospace/stack-finder.sh.symlink
     ~/.condarc: conda/condarc.symlink
     ~/.config/starship.toml:
         create: true

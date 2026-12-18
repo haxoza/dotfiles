@@ -78,11 +78,15 @@ j = ['join-with down', 'mode main']
 k = ['join-with up', 'mode main']
 l = ['join-with right', 'mode main']
 
-# Shared floating-window rules.
+# Shared window rules.
 [[on-window-detected]]
 if.app-id = 'com.apple.finder'
 if.window-title-regex-substring = 'Copy|Move|Delete|Info|Connecting'
 run = 'layout floating'
+
+[[on-window-detected]]
+if.app-id = 'com.apple.finder'
+run = 'exec-and-forget /bin/bash "$HOME/.config/aerospace/stack-finder.sh"'
 
 [[on-window-detected]]
 if.app-id = 'com.tinyspeck.slackmacgap'
