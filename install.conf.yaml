@@ -9,6 +9,14 @@
         mode: 0700
 
 - shell:
+    # Hex rejects symlinks outside its config folder.
+    - command: |
+        if [ "$DOTFILES_MACHINE" = machine-2 ]; then
+          install -d -m 0700 "$HOME/.config/hex" &&
+            install -m 0600 hex/hex.config.ts "$HOME/.config/hex/hex.config.ts"
+        fi
+      description: Install Hex transformations on machine-2
+      stderr: true
     - command: make -C codex merge
       description: Merge Codex settings into ~/.codex/config.toml
       stderr: true
