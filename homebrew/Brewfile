@@ -87,6 +87,7 @@ brew "playwright-cli"
 brew "playwright-mcp"
 
 # AI assistants
+cask "antigravity-cli"
 cask "chatgpt"
 cask "claude"
 cask "claude-code@latest"
