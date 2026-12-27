@@ -96,6 +96,7 @@ cask "stablyai/orca/orca"
 
 # Cloud, infrastructure and containers
 brew "awscli"
+brew "cloudflare-cli"
 brew "cloudflared"
 brew "cloudflare/cloudflare/cf-terraforming", trusted: true
 brew "helm"
