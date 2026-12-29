@@ -6,8 +6,13 @@ Choose the key source per host in the private
 keeps macOS Keychain passphrase lookup for its local keys.
 
 `./install` uses the root `.machine` file to link the corresponding
-`ssh/config.machine-*` as `~/.ssh/config` and `ssh/agent.machine-*` as the
-1Password `agent.toml`. Both wrappers include `~/.ssh/config.local`, linked to
+`ssh/config.machine-*` as `~/.ssh/config` and select the
+1Password `agent.toml`. The installer renders a gitignored
+allowlist from `ssh_agent_items` in the [private map](../1password/README.md#bootstrap-the-private-map).
+Run `./install` after migrating an existing checkout to link the generated
+file. After editing the selected list, run `./1password/sync.py render-agent`
+and check the identities on the 1Password socket with `ssh-add -l`.
+Both wrappers include `~/.ssh/config.local`, linked to
 `ssh/config.local` and restored from that machine's 1Password Document:
 
 ```bash
@@ -27,9 +32,8 @@ defaults:
 - **1Password key:** Store the private key as a native SSH Key item and enable
   the SSH agent. To restrict a host to one key, download its public key to
   `~/.ssh/` and set `IdentityFile` to that `.pub` file with `IdentitiesOnly yes`.
-  `agent.machine-1` lists machine-1's active keys. `agent.machine-2` is empty for
-  now, so its 1Password agent offers no keys until entries are added. On
-  machine-2, set `UseKeychain no` for 1Password-only hosts.
+  On machine-2, set
+  `UseKeychain no` for 1Password-only hosts.
 - **Local encrypted key:** Set `IdentityFile` to the private key in `~/.ssh/`,
   `IdentitiesOnly yes`, `IdentityAgent SSH_AUTH_SOCK`, `UseKeychain yes`, and
   `AddKeysToAgent yes` for that host. This selects the agent named by
@@ -39,7 +43,7 @@ defaults:
 There is no managed `~/.ssh/identities` link. The old public-key Documents remain
 in 1Password but are not part of routine sync. Keep private keys and passphrases
 out of the repo. For recovery on either machine, encrypted key Documents can be
-mapped under `recovery_files` in [`machines.yaml`](../1password/machines.yaml); they are
+mapped under `recovery_files` in `1password/machines.local.yaml`; they are
 never restored by routine sync. Keychain access for unattended jobs depends on
 the login and unlock state, so verify those jobs after a reboot.
 
@@ -86,9 +90,7 @@ Sync the per-machine Git config to 1Password after testing. Routine sync exclude
 the private key and allowed-signers file. Use a separate key and local config
 on the second machine.
 
-Machine-1's encrypted key backup is listed under `recovery_files` in
-[`machines.yaml`](../1password/machines.yaml), with the manual recovery path
-`ssh/keys.local/git-signing-machine-1`. To recover, download it and install with
-mode `0600` at the `user.signingkey` path without `.pub`. Regenerate the public
-key with `ssh-keygen -y`, recreate the allowed-signers entry, and save the
-passphrase in Keychain. The Document backs up the encrypted key, not its passphrase.
+For manual recovery, use the encrypted Document listed in the private map.
+Install it with mode `0600` at the `user.signingkey` path without `.pub`.
+Regenerate the public key with `ssh-keygen -y`, recreate the allowed-signers
+entry, and save the passphrase in Keychain. Store the passphrase separately.

@@ -14,15 +14,15 @@ YAML_LIB = SOURCE.parent.parent / "dotbot/lib/pyyaml/lib"
 sys.path.insert(0, str(YAML_LIB))
 import yaml
 ITEMS = {
-    "git/gitconfig.local.symlink": "qrt3bycy3vf6hxfz24srel5qh4",
-    "hg/hgrc.local.symlink": "2qrynbqaezijrlexobhdp5s55u",
-    "pypi/pypirc.symlink": "nlxsszvskmzn75rabnr7enstza",
-    "codex/trusted.local.toml": "vmv6y5vs6yyzcdepkb4v7x7x2a",
+    "git/gitconfig.local.symlink": "B" * 26,
+    "hg/hgrc.local.symlink": "C" * 26,
+    "pypi/pypirc.symlink": "D" * 26,
+    "codex/trusted.local.toml": "E" * 26,
 }
 FINGERPRINT = "A" * 40
-GPG_ITEM = "7v3nih63myunemcskekwde5lgy"
-GPG_PUBLIC = "u5hmzripyqs2f6kxnu37m5426e"
-GPG_PRIVATE = "bg3fhf5eiak4uvwe45kt66u7oy"
+GPG_ITEM = "F" * 26
+GPG_PUBLIC = "G" * 26
+GPG_PRIVATE = "H" * 26
 FAKE_OP = '''#!/usr/bin/env python3
 import os
 from pathlib import Path
@@ -132,12 +132,55 @@ class SyncTests(unittest.TestCase):
                         FAKE_FINGERPRINT=FINGERPRINT)
 
     def write_config(self):
-        (self.root / "1password/machines.yaml").write_text(yaml.safe_dump(self.config))
+        (self.root / "1password/machines.local.yaml").write_text(yaml.safe_dump(self.config))
 
     def invoke(self, *args, input=None, env=None):
         return subprocess.run([sys.executable, str(self.root / "1password/sync.py"), *args],
                               input=input, text=True, capture_output=True,
                               env=env or self.env)
+
+    def test_missing_map_never_falls_back_to_public_file(self):
+        private = self.root / "1password/machines.local.yaml"
+        alternate = private.with_name("machines.yaml")
+        private.rename(alternate)
+        result = self.invoke("status")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Restore 1password/machines.local.yaml", result.stderr)
+        self.assertFalse(self.log.exists())
+        self.assertEqual(self.invoke("--config", str(alternate), "status").returncode, 0)
+
+    def test_render_private_agent_offline(self):
+        (self.root / "ssh").mkdir()
+        machine = self.config["machines"]["machine-1"]
+        machine["ssh_agent_items"] = ["K" * 26, "L" * 26]
+        self.write_config()
+        result = self.invoke("render-agent")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        target = self.root / "ssh/agent.machine-1.local"
+        self.assertEqual(target.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(target.read_text(), "\n".join(
+            f'[[ssh-keys]]\nitem = "{key}"\nvault = "{machine["vault_id"]}"\n'
+            f'account = "{self.config["account_id"]}"\n'
+            for key in machine["ssh_agent_items"]))
+        override = "Z" * 26
+        result = self.invoke("--account", override, "render-agent")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(target.read_text().count(f'account = "{override}"'), 2)
+        self.assertFalse(self.log.exists())
+
+    def test_render_agent_rejects_invalid_item(self):
+        self.config["machines"]["machine-1"]["ssh_agent_items"] = ["invalid"]
+        self.write_config()
+        result = self.invoke("render-agent")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Invalid SSH agent item ID", result.stderr)
+        self.assertFalse(self.log.exists())
+
+    def test_render_agent_rejects_missing_allowlist(self):
+        result = self.invoke("--machine", "machine-2", "render-agent")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("No SSH agent items configured for machine-2", result.stderr)
+        self.assertFalse(self.log.exists())
 
     def test_local_machine_selection(self):
         (self.root / ".machine").write_text("machine-2\n")
@@ -184,7 +227,7 @@ class SyncTests(unittest.TestCase):
     def test_invalid_yaml_is_rejected_without_vault_access(self):
         for contents in ("machines: [", "!!python/object:builtins.object {}"):
             with self.subTest(contents=contents):
-                (self.root / "1password/machines.yaml").write_text(contents)
+                (self.root / "1password/machines.local.yaml").write_text(contents)
                 result = self.invoke("status")
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("Cannot read configuration", result.stderr)

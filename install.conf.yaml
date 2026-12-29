@@ -79,7 +79,7 @@
     ~/.config/1Password/ssh/agent.toml:
         create: true
         backup: true
-        path: ssh/agent.${DOTFILES_MACHINE}
+        path: ssh/agent.${DOTFILES_MACHINE}.local
     ~/.vimrc: vim/vimrc.symlink
     ~/.zshenv: zsh/zshenv.symlink
     ~/.zshrc: zsh/zshrc.symlink

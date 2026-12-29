@@ -39,7 +39,9 @@ Clone the repo with submodules, restore the [private settings](#private-settings
 ```bash
 git clone --recurse-submodules <repo-url> ~/dev/projects/dotfiles
 cd ~/dev/projects/dotfiles
-# Set this checkout's machine alias (choose the matching entry in machines.yaml).
+op document get machines.local.yaml --vault Dotfiles \
+  --out-file 1password/machines.local.yaml --file-mode 0600
+# Set this checkout's machine alias.
 printf '%s\n' machine-2 > .machine
 ./1password/sync.py restore
 # On an existing Codex installation, inspect/export app changes before merging.
@@ -61,7 +63,8 @@ Useful variants:
 The installer syncs and initializes the bundled `dotbot/` submodule automatically before applying links.
 It requires a valid `.machine` and restored private SSH config before making
 changes. Both SSH wrappers select the 1Password agent and support encrypted
-local keys with macOS Keychain; machine-2's agent key list starts empty. See
+local keys with macOS Keychain. The installer renders the selected agent
+allowlist from the private map. See
 [SSH setup](ssh/README.md) for key selection and recovery.
 
 Codex merge/export requires Homebrew's `uv` from the Brewfile. On a fresh Codex
@@ -125,7 +128,7 @@ Examples already ignored from git include `git/gitconfig.local.symlink`, `hg/hgr
 Gitignored settings and the shared GPG signing key are backed up in 1Password.
 Use [`1password/sync.py`](1password/sync.py) with `status`, `restore`, or `update`
 for machine-specific settings, and `restore-gpg` for the shared signing key.
-[`1password/machines.yaml`](1password/machines.yaml) maps machine aliases to vaults
+The gitignored `1password/machines.local.yaml` maps machine aliases to vaults
 and items. See the [private settings instructions](1password/README.md) for setup
 and machine selection.
 

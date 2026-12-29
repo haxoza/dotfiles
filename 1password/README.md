@@ -6,6 +6,29 @@ unlock 1Password and enable its CLI integration. GnuPG and Git are also needed t
 restore the signing key. YAML parsing uses PyYAML bundled with Dotbot; initialize
 submodules with `git submodule update --init --recursive` after cloning.
 
+## Bootstrap the private map
+
+Find the `machines.local.yaml` Document in the Dotfiles vault. Its notes contain
+machine-specific setup and recovery details. From a fresh checkout, run:
+
+```bash
+op document get machines.local.yaml --vault Dotfiles \
+  --out-file 1password/machines.local.yaml --file-mode 0600
+```
+
+Keep this gitignored file private. The map contains the account, vault, item
+and attachment IDs, agent allowlists and manual recovery paths. Routine sync
+excludes the map itself. After changing it, update the existing Document and
+verify the attachment, preserving the notes:
+
+```bash
+op document edit machines.local.yaml 1password/machines.local.yaml \
+  --vault Dotfiles --file-name machines.local.yaml &&
+  op document get machines.local.yaml --vault Dotfiles | cmp - 1password/machines.local.yaml
+```
+
+## Routine commands
+
 Run from the repository root:
 
 ```bash
@@ -53,15 +76,11 @@ restores or updates them. Public-key Documents retained in the vault are also
 outside routine sync. See
 [SSH setup and recovery](../ssh/README.md).
 
-The versioned `machines.yaml` maps machine aliases to vaults and routine files.
-The aliases are intentionally neutral for public privacy; vault names in
-1Password may be more meaningful. The alias-to-machine mapping is in secure note
-`m35uopv2vqark6pcnuah5x4r5y`, in the same vault as shared GPG (`shared_gpg.vault_id`).
 An alias with an empty `files` list reports that no files are configured and
 makes no vault changes. `recovery_files` are recorded for manual recovery and
 are never processed by `status`, `restore`, or `update`.
 
-The account ID is in `machines.yaml`. Override it with `--account <account-id>`
+The account ID is in `machines.local.yaml`. Override it with `--account <account-id>`
 **before** the command. For offline tests or a different map, pass
 `--config <path>` before the command. Find IDs using
 `op account list --format=json` (`account_uuid`) and
@@ -75,7 +94,7 @@ source. Reconcile app-written changes with `make export` in `codex/` before
 merging; keep live and legacy generated backups. See the [Codex workflow](../codex/README.md).
 
 After restoring settings, run `./1password/sync.py restore-gpg` to import the
-shared signing key. It always reads the shared GPG vault in `machines.yaml`,
+shared signing key. It always reads the shared GPG vault in `machines.local.yaml`,
 regardless of the selected machine alias. The expected fingerprint comes from
 the configured vault field and must match `user.signingkey` in the local Git
 config. Both attachments are checked in a temporary keyring before import. The

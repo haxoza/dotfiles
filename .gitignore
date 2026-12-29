@@ -7,3 +7,6 @@ pypi/pypirc.symlink
 /.machine
 *.bak
 preferences/backups.local/
+
+/1password/machines.local.yaml
+/ssh/agent.*.local

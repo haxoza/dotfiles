@@ -13,7 +13,7 @@ import tempfile
 
 
 REPO = Path(__file__).resolve().parent.parent
-DEFAULT_CONFIG = Path(__file__).with_name("machines.yaml")
+DEFAULT_CONFIG = Path(__file__).with_name("machines.local.yaml")
 
 
 class SyncError(Exception):
@@ -60,6 +60,8 @@ def mapped_files(value, label):
 
 
 def load_config(path):
+    if path == DEFAULT_CONFIG and not path.is_file():
+        raise SyncError("Restore 1password/machines.local.yaml from 1Password first (see 1password/README.md)")
     # Reuse Dotbot's parser without adding a fresh-machine pip dependency.
     sys.path.insert(0, str(REPO / "dotbot/lib/pyyaml/lib"))
     try:
@@ -94,9 +96,14 @@ def load_config(path):
             raise SyncError("Invalid machine selector")
         if (not isinstance(details, dict) or
                 not {"vault_id", "files"} <= set(details) or
-                set(details) - {"vault_id", "files", "recovery_files"}):
+                set(details) - {"vault_id", "files", "recovery_files", "ssh_agent_items"}):
             raise SyncError(f"Invalid configuration for machine {machine}")
         valid_id(details["vault_id"], f"{machine} vault ID")
+        items = details.get("ssh_agent_items", [])
+        if not isinstance(items, list):
+            raise SyncError(f"Invalid SSH agent list for {machine}")
+        for item in items:
+            valid_id(item, "SSH agent item ID")
         files = mapped_files(details["files"], f"{machine} files")
         recovery = mapped_files(details.get("recovery_files", []), f"{machine} recovery_files")
         names = [name for name, _ in files + recovery]
@@ -105,6 +112,23 @@ def load_config(path):
         details["files"] = files
         details["recovery_files"] = recovery
     return config
+
+
+def render_agent(config, machine, account):
+    details = config["machines"][machine]
+    items = details.get("ssh_agent_items")
+    if not items:
+        raise SyncError(f"No SSH agent items configured for {machine}")
+    contents = "\n".join(
+        f'[[ssh-keys]]\nitem = "{item}"\nvault = "{details["vault_id"]}"\n'
+        f'account = "{account}"\n' for item in items
+    )
+    target = REPO / "ssh" / f"agent.{machine}.local"
+    with tempfile.TemporaryDirectory(dir=target.parent) as directory:
+        source = Path(directory) / "agent.toml"
+        source.write_text(contents)
+        source.chmod(0o600)
+        source.replace(target)
 
 
 def run(command):
@@ -307,6 +331,7 @@ def main():
     parser.add_argument("--machine", metavar="ALIAS",
                         help="select a machine instead of reading repository .machine")
     subparsers = parser.add_subparsers(dest="command", required=True)
+    subparsers.add_parser("render-agent", help="generate the private SSH agent allowlist offline")
     for command in ("status", "restore", "update", "restore-gpg"):
         sub = subparsers.add_parser(command)
         if command in ("status", "update"):
@@ -322,6 +347,9 @@ def main():
         args.machine = select_machine(args.machine)
         if args.machine not in config["machines"]:
             raise SyncError(f"Unknown machine alias: {args.machine}")
+        if args.command == "render-agent":
+            render_agent(config, args.machine, args.account)
+            return 0
         args.vault = config["machines"][args.machine]["vault_id"]
         args.files = config["machines"][args.machine]["files"]
         args.shared_gpg = config["shared_gpg"]

@@ -21,6 +21,10 @@ class InstallTests(unittest.TestCase):
         shutil.copy2(REPO / "install", self.checkout / "install")
         (self.checkout / "ssh").mkdir()
         (self.checkout / "ssh/config.local").write_text("# restored\n")
+        (self.checkout / "1password").mkdir()
+        sync = self.checkout / "1password/sync.py"
+        sync.write_text('#!/usr/bin/env bash\nset -e\ntest "$1" = render-agent\necho rendered\n')
+        sync.chmod(0o755)
         self.bin = self.root / "bin"
         self.bin.mkdir()
         self.log = self.root / "git.log"
@@ -58,6 +62,7 @@ class InstallTests(unittest.TestCase):
                 result = self.invoke()
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn(f"selected={machine}", result.stdout)
+                self.assertIn("rendered", result.stdout)
                 self.assertIn(f"arg={self.checkout}", result.stdout)
                 self.assertIn("arg=--only\narg=link", result.stdout)
 
