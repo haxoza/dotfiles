@@ -19,8 +19,6 @@ tunnel=$(ifconfig -a | awk '
         read -r iface ipv4 ipv6 <<< "$tunnel"
         echo "pass in quick on $iface inet proto tcp from 100.64.0.0/10 to $ipv4 port 5900"
         echo "pass in quick on $iface inet6 proto tcp from fd7a:115c:a1e0::/48 to $ipv6 port 5900"
-        echo "pass in quick on $iface inet proto udp from 100.64.0.0/10 to $ipv4 port 5900:5902"
-        echo "pass in quick on $iface inet6 proto udp from fd7a:115c:a1e0::/48 to $ipv6 port 5900:5902"
     fi
     cat /etc/pf.anchors/local.screen-sharing
 } | pfctl -a "$anchor" -f -

@@ -13,9 +13,8 @@ Tailnet policy determines which peers can reach the Mac.
 The installer copies root-owned files outside the checkout. Reinstall after edits.
 The launch daemon refreshes a dedicated PF anchor under the stock macOS
 `com.apple/*` wildcard at load and every 30 seconds. It identifies the Tailscale
-tunnel by its two address ranges. It allows TCP 5900 and UDP 5900–5902
-(High Performance Screen Sharing) from the matching range on that interface
-to its own address. Other incoming TCP 5900 and
+tunnel by its two address ranges. Only TCP 5900 from the matching range on
+that interface to its own address is allowed. Other incoming TCP 5900 and
 UDP 5900–5902 traffic is dropped except on loopback. Local processes,
 including SSH forwards, can still connect. This does not hide Bonjour
 advertisements or change the addresses on which macOS listens.
