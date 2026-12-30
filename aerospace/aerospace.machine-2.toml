@@ -20,7 +20,7 @@ persistent-workspaces = ['1', '2', '3', '4', '5', '6']
 1 = 'main' # Development: Orca and Ghostty
 2 = 'main' # Code editors: Zed and VS Code
 3 = 'main' # Personal: Firefox, ChatGPT and Claude
-4 = 'main' # Planning: Sunsama and Obsidian
+4 = 'main' # Planning: Sunsama, Notion, secondary ChatGPT and Obsidian
 5 = 'main' # Media: Spotify
 6 = 'main' # Work: Chrome and Slack
 
@@ -131,11 +131,15 @@ run = 'move-node-to-workspace 3'
 
 [[on-window-detected]]
 if.app-id = 'com.openai.codex'
-run = 'move-node-to-workspace 3'
+run = 'exec-and-forget /bin/bash "$HOME/.config/aerospace/plan-workspace.sh"'
+
+[[on-window-detected]]
+if.app-id = 'notion.id'
+run = 'exec-and-forget /bin/bash "$HOME/.config/aerospace/plan-workspace.sh"'
 
 [[on-window-detected]]
 if.app-id = 'com.sunsama.native-app'
-run = 'move-node-to-workspace 4'
+run = 'exec-and-forget /bin/bash "$HOME/.config/aerospace/plan-workspace.sh"'
 
 [[on-window-detected]]
 if.app-id = 'md.obsidian'

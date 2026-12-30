@@ -35,6 +35,9 @@
     ~/.aerospace.toml:
         create: true
         path: aerospace/aerospace.${DOTFILES_MACHINE}.toml
+    ~/.config/aerospace/plan-workspace.sh:
+        create: true
+        path: aerospace/plan-workspace.sh.symlink
     ~/.config/aerospace/stack-finder.sh:
         create: true
         path: aerospace/stack-finder.sh.symlink

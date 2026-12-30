@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+set -e
+
+window=${AEROSPACE_WINDOW_ID:-}
+[[ $window =~ ^[0-9]+$ ]] || exit 0
+
+# Serialize callbacks when several windows are restored together.
+if [[ ${1:-} != locked ]]; then
+    exec /usr/bin/lockf -t 10 "${TMPDIR:-/tmp}/aerospace-planning-$UID.lock" /bin/bash "$0" locked
+fi
+
+# ChatGPT gives both windows the same title. Use the oldest live ID as primary.
+chats=$(aerospace list-windows --monitor all --app-id com.openai.codex --format '%{window-id}' | sort -n)
+if [[ $window == "${chats%%$'\n'*}" ]]; then
+    aerospace move-node-to-workspace --window-id "$window" 3
+    exit 0
+fi
+aerospace move-node-to-workspace --window-id "$window" 4
+
+# Only arrange the known flat row. Leave existing stacks and other apps alone.
+windows=$(aerospace list-windows --workspace 4 \
+    --format '%{window-id} %{app-bundle-id} %{window-layout} %{window-is-fullscreen}')
+sunsama=
+notion=
+chat=
+while read -r id app layout fullscreen; do
+    [[ $layout == h_tiles && $fullscreen == false ]] || exit 0
+    case $app in
+        com.sunsama.native-app) [[ -z $sunsama ]] || exit 0; sunsama=$id ;;
+        notion.id) [[ -z $notion ]] || exit 0; notion=$id ;;
+        com.openai.codex) [[ -z $chat ]] || exit 0; chat=$id ;;
+        *) exit 0 ;;
+    esac
+done <<< "$windows"
+
+# Move to the edges regardless of launch order, without switching focus.
+[[ -n $sunsama ]] || exit 0
+move='move --boundaries workspace --boundaries-action stop --window-id'
+left="$move $sunsama left"
+if [[ -n $notion && -n $chat ]]; then
+    right="$move $chat right"
+    aerospace eval "$left && $left && $right && join-with --window-id $chat left"
+elif [[ -n $notion || -n $chat ]]; then
+    aerospace eval "$left"
+fi
