@@ -19,3 +19,6 @@ cask "drivedx"
 
 # Dictation
 cask "anomalyco/tap/hex", trusted: true
+
+# Games
+cask "prismlauncher"
